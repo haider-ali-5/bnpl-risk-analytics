@@ -1,0 +1,48 @@
+table Date
+	dataCategory: Time
+	lineageTag: 6b02aaf8-c4a9-4a4a-bc66-6052b2fec2d7
+
+	column DateKey = 'Date'[Date]
+		formatString: Long Date
+		lineageTag: 6b99c824-4300-4b85-be23-99257c24a8db
+		summarizeBy: none
+
+	column Year = YEAR('Date'[Date])
+		formatString: 0
+		lineageTag: 534357b9-ca31-4a44-981a-15fe03c69874
+		summarizeBy: none
+
+	column QuarterNum = QUARTER('Date'[Date])
+		formatString: 0
+		lineageTag: f262701f-26bc-4874-8dc2-0a78859572b4
+		summarizeBy: none
+
+	column QuarterLabel = FORMAT('Date'[Date], "YYYY") & "-Q" & QUARTER('Date'[Date])
+		lineageTag: c95784b5-d834-4a0a-b499-9399483f8bee
+		summarizeBy: none
+
+	column YearMonth = FORMAT('Date'[Date], "YYYY-MM")
+		lineageTag: 13955179-f954-46ec-ae75-e76dd34aad8b
+		summarizeBy: none
+
+	column MonthName = FORMAT('Date'[Date], "MMM YYYY")
+		lineageTag: e8df811c-4fc0-482f-9c6d-cd0a14d98461
+		summarizeBy: none
+
+	column MonthStart = DATE ( YEAR ( 'Date'[Date] ), MONTH ( 'Date'[Date] ), 1 )
+		formatString: mmm yyyy
+		lineageTag: f572de22-732e-448b-90cb-04e55a5be7e7
+		summarizeBy: none
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd mmm yyyy
+		lineageTag: 5d1e7717-36fc-443d-8fb2-50ff48c06595
+		isNameInferred
+		sourceColumn: [Date]
+
+	partition Date = calculated
+		mode: import
+		source = CALENDAR(DATE(2023,7,1), DATE(2025,7,31))
+

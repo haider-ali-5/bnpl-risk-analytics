@@ -1,0 +1,69 @@
+table Payments
+	lineageTag: 2587e696-7ab1-4d47-ba14-0001174a5867
+
+	column payment_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 59168bea-0261-4e1a-9977-87cf9f85c407
+		summarizeBy: sum
+		sourceColumn: payment_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column transaction_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 38cbd7ce-6942-4521-b59b-54d1920f93bc
+		summarizeBy: none
+		sourceColumn: transaction_id
+
+	column due_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 53ccd3cc-c922-40ce-a662-66a24086c917
+		summarizeBy: none
+		sourceColumn: due_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column paid_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 08ad335c-4e16-4cc3-a5cb-8bb6b2d50e0a
+		summarizeBy: none
+		sourceColumn: paid_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column paid_amount
+		dataType: double
+		formatString: \€#,0.00
+		lineageTag: 75aff88c-747c-440a-9092-05560152efe5
+		summarizeBy: sum
+		sourceColumn: paid_amount
+
+	column payment_status
+		dataType: string
+		lineageTag: 9a0c3e7f-99ed-420b-8f44-82efd76726ef
+		summarizeBy: none
+		sourceColumn: payment_status
+
+	column days_late
+		dataType: double
+		formatString: 0
+		lineageTag: 384e2e2f-b2c0-49a4-a133-8886b5bcbd6c
+		summarizeBy: sum
+		sourceColumn: days_late
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Payments = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "payments.csv"),[Delimiter=",", Columns=7, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"payment_id", Int64.Type}, {"transaction_id", Int64.Type}, {"due_date", type date}, {"paid_date", type date}, {"paid_amount", type number}, {"payment_status", type text}, {"days_late", type number}})
+				in
+				    #"Changed Type"
+

@@ -1,0 +1,49 @@
+table Transactions
+	lineageTag: c99b0f2c-e413-4e2d-8e89-42ede269647c
+
+	column transaction_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 43857e7a-e733-4b9a-ac00-bf2172999a23
+		summarizeBy: none
+		sourceColumn: transaction_id
+
+	column customer_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 1d5c7dd1-f571-43d0-99b8-b40afd499f8a
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column order_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: d01d0e88-0f02-4dc2-8fb4-6a3b294827bc
+		summarizeBy: none
+		sourceColumn: order_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column amount
+		dataType: double
+		formatString: \€#,0.00
+		lineageTag: 60e9cb54-cc42-42a8-82b4-f453eca60214
+		summarizeBy: sum
+		sourceColumn: amount
+
+	column product_category
+		dataType: string
+		lineageTag: 47ef37a8-f424-4709-ae13-69d91d628a9e
+		summarizeBy: none
+		sourceColumn: product_category
+
+	partition Transactions = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "transactions.csv"),[Delimiter=",", Columns=5, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"transaction_id", Int64.Type}, {"customer_id", Int64.Type}, {"order_date", type date}, {"amount", type number}, {"product_category", type text}})
+				in
+				    #"Changed Type"
+

@@ -1,0 +1,21 @@
+relationship b015ee58-f6c2-4d24-be64-4076708602bb
+	fromColumn: Transactions.customer_id
+	toColumn: Customers.customer_id
+
+relationship 1099fab7-80bf-4619-9272-e3bf337547da
+	crossFilteringBehavior: bothDirections
+	fromColumn: Payments.transaction_id
+	toColumn: Transactions.transaction_id
+
+relationship ed342106-7374-4939-9f5b-914bc4925346
+	fromColumn: Collections.transaction_id
+	toColumn: Transactions.transaction_id
+
+relationship efac040e-c0b3-4d38-a92f-db212e567432
+	fromColumn: RiskScores.transaction_id
+	toColumn: Transactions.transaction_id
+
+relationship f47b3c9e-8a1d-4e2f-9c6b-7d5a2e1f0b3c
+	fromColumn: Payments.due_date
+	toColumn: Date.DateKey
+

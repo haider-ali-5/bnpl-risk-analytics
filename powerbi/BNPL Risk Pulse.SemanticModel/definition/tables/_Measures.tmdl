@@ -1,0 +1,754 @@
+table _Measures
+	lineageTag: 3a10d882-4f93-4ad7-b3f9-42454538a38e
+
+	measure 'Total Transactions' = COUNTROWS(Transactions)
+		formatString: #,0
+		lineageTag: b506e3b5-2e59-4626-9939-6883fc7233ac
+
+	measure 'Default Rate %' =
+			DIVIDE(
+			    CALCULATE(COUNTROWS(Payments), Payments[payment_status] = "Defaulted"),
+			    COUNTROWS(Payments)
+			) * 100
+		formatString: 0.00"%"
+		lineageTag: d2a7500f-1cc0-4fc0-951e-28b150a02b60
+
+	measure 'Revenue at Risk' =
+			CALCULATE(
+			    SUM(Transactions[amount]),
+			    Payments[payment_status] = "Defaulted"
+			)
+		formatString: \€#,0.00
+		lineageTag: 088296b1-8ee3-4fcd-b73a-1173147e6abe
+
+	measure 'Collection Efficiency %' =
+			DIVIDE(
+			    CALCULATE(COUNTROWS(Collections), Collections[resolved] = "Y"),
+			    COUNTROWS(Collections)
+			) * 100
+		formatString: 0.00"%"
+		lineageTag: dde2559e-653e-473d-b6f7-8d54806987fa
+
+	measure 'Default Rate MoM Change' =
+			VAR cur = [Default Rate %]
+			VAR prev =
+			    CALCULATE([Default Rate %], DATEADD('Date'[Date], -1, MONTH))
+			RETURN
+			    DIVIDE(cur - prev, prev) * 100
+		formatString: 0.00"%"
+		lineageTag: b0901728-9fda-4acf-a80c-9da0cd848267
+
+	measure 'Avg Days Late' =
+			AVERAGEX(
+			    FILTER(Payments, Payments[days_late] > 0),
+			    Payments[days_late]
+			)
+		formatString: 0.0
+		lineageTag: 5a356a49-52ff-4062-ba54-87ba18318cb0
+
+	measure 'On-Time Count' = CALCULATE(COUNTROWS(Payments), Payments[payment_status] = "On-Time")
+		formatString: #,0
+		lineageTag: 45e94809-3c71-4c7a-a0d6-472a4308fcc8
+
+	measure 'Late Count' = CALCULATE(COUNTROWS(Payments), Payments[payment_status] = "Late")
+		formatString: #,0
+		lineageTag: 6e9b349c-fb8e-45be-89e5-b91b076dc0f4
+
+	measure 'Default Count' = CALCULATE(COUNTROWS(Payments), Payments[payment_status] = "Defaulted")
+		formatString: #,0
+		lineageTag: 3ede52c8-ecb9-4f77-9311-0a6347a40323
+
+	measure 'Total Payments' = COUNTROWS(Payments)
+		formatString: #,0
+		lineageTag: ba02cad0-cb61-4268-b0e3-bdcab1b04cdc
+
+	measure 'Avg Contact Attempts' = AVERAGE(Collections[contact_attempts])
+		formatString: 0.00
+		lineageTag: ab70f486-4e20-457f-9e5b-bd000935eb6d
+
+	measure 'Unresolved Cases' = CALCULATE(COUNTROWS(Collections), Collections[resolved] = "N")
+		formatString: #,0
+		lineageTag: 7428662c-b8ac-4f47-afad-970084edd666
+
+	measure 'Total Cases' = COUNTROWS(Collections)
+		formatString: #,0
+		lineageTag: c76aa807-6651-49cf-9b58-5fd774615f2e
+
+	measure 'Collection Efficiency vs Target' = [Collection Efficiency %] - 80
+		formatString: 0.00"%"
+		lineageTag: 865c5d76-4e1a-4c73-8eed-5c01ed43062f
+
+	measure 'Avg Risk Score' = AVERAGE(RiskScores[risk_score])
+		formatString: 0.0000
+		lineageTag: f0546a5a-b124-4e5e-b520-1efab1f5b804
+
+	measure 'Avg Credit Score' = AVERAGE(Customers[credit_score])
+		formatString: 0
+		lineageTag: 12fc0ccf-2685-4317-80e6-d348258b58ea
+
+	measure 'High Risk Customers' = CALCULATE(DISTINCTCOUNT(Transactions[customer_id]), Customers[high_risk] = TRUE)
+		formatString: #,0
+		lineageTag: a724f3e3-f5df-4f69-a991-7017d2f3976f
+
+	measure 'Total Transaction Value' = SUM(Transactions[amount])
+		formatString: \€#,0.00
+		lineageTag: 3707036f-ef91-443e-8747-487235c21b20
+
+	measure 'Revenue at Risk % of Total' = DIVIDE([Revenue at Risk], [Total Transaction Value]) * 100
+		formatString: 0.00"%"
+		lineageTag: c38933f6-6bea-48ec-8f26-23898190d2f9
+
+	measure 'Total Transactions YoY Change' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _cur =
+			    CALCULATE (
+			        [Total Transactions],
+			        KEEPFILTERS ( 'Date'[Year] = _yr ),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months ) )
+			    )
+			VAR _prev =
+			    CALCULATE (
+			        [Total Transactions],
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1,
+			        FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _yr ) && NOT ISEMPTY ( _months ) && NOT ISBLANK ( _prev ), DIVIDE ( _cur - _prev, _prev ) )
+		formatString: 0.0%
+		displayFolder: Page 1 redesign
+		lineageTag: 5e419208-f86f-42b2-ab2b-b0fc5e5c5678
+
+	measure 'Total Transactions YoY Label' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _d = [Total Transactions YoY Change]
+			VAR _first = MINX ( _months, [m] )
+			VAR _last = MAXX ( _months, [m] )
+			VAR _period =
+			    IF (
+			        COUNTROWS ( _months ) = 12,
+			        "",
+			        FORMAT ( DATE ( 2000, _first, 1 ), "mmm" )
+			            & IF ( _last <> _first, "-" & FORMAT ( DATE ( 2000, _last, 1 ), "mmm" ) ) & " "
+			    ) & FORMAT ( _yr, "0" ) & " vs " & FORMAT ( _yr - 1, "0" )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _yr ), BLANK (),
+			        ISBLANK ( _d ), "No " & FORMAT ( _yr - 1, "0" ) & " data to compare",
+			        IF ( _d > 0, UNICHAR ( 9650 ), IF ( _d < 0, UNICHAR ( 9660 ), UNICHAR ( 9644 ) ) )
+			            & " " & FORMAT ( ABS ( _d ), "0.0%", "de-DE" ) & "  " & _period
+			    )
+		displayFolder: Page 1 redesign
+		lineageTag: b4549c6f-0a9f-436b-98cf-8d9705151366
+
+	measure 'Total Transactions YoY Color' =
+			VAR _d = [Total Transactions YoY Change]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _d ), "#59625F", _d = 0, "#59625F", _d > 0, "#0B6E69", "#B3261E" )
+		displayFolder: Page 1 redesign
+		lineageTag: 5e7b4dbd-a18c-4efd-bd8d-7f40d968a665
+
+	measure 'Default Rate % YoY Change' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _cur =
+			    CALCULATE (
+			        [Default Rate %],
+			        KEEPFILTERS ( 'Date'[Year] = _yr ),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months ) )
+			    )
+			VAR _prev =
+			    CALCULATE (
+			        [Default Rate %],
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1,
+			        FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _yr ) && NOT ISEMPTY ( _months ) && NOT ISBLANK ( _prev ), _cur - _prev )
+		formatString: 0.0" pp"
+		displayFolder: Page 1 redesign
+		lineageTag: a6aed609-8cc8-4ca1-84b2-d0d3432c3570
+
+	measure 'Default Rate % YoY Label' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _d = [Default Rate % YoY Change]
+			VAR _first = MINX ( _months, [m] )
+			VAR _last = MAXX ( _months, [m] )
+			VAR _period =
+			    IF (
+			        COUNTROWS ( _months ) = 12,
+			        "",
+			        FORMAT ( DATE ( 2000, _first, 1 ), "mmm" )
+			            & IF ( _last <> _first, "-" & FORMAT ( DATE ( 2000, _last, 1 ), "mmm" ) ) & " "
+			    ) & FORMAT ( _yr, "0" ) & " vs " & FORMAT ( _yr - 1, "0" )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _yr ), BLANK (),
+			        ISBLANK ( _d ), "No " & FORMAT ( _yr - 1, "0" ) & " data to compare",
+			        IF ( _d > 0, UNICHAR ( 9650 ), IF ( _d < 0, UNICHAR ( 9660 ), UNICHAR ( 9644 ) ) )
+			            & " " & FORMAT ( ABS ( _d ), "0.0", "de-DE" ) & " pp" & "  " & _period
+			    )
+		displayFolder: Page 1 redesign
+		lineageTag: 92265144-b23f-4088-b6ee-20f7e085362c
+
+	measure 'Default Rate % YoY Color' =
+			VAR _d = [Default Rate % YoY Change]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _d ), "#59625F", _d = 0, "#59625F", _d < 0, "#0B6E69", "#B3261E" )
+		displayFolder: Page 1 redesign
+		lineageTag: 3495f25f-7291-4fa2-bff0-2ec9d656d6be
+
+	measure 'Revenue at Risk YoY Change' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _cur =
+			    CALCULATE (
+			        [Revenue at Risk],
+			        KEEPFILTERS ( 'Date'[Year] = _yr ),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months ) )
+			    )
+			VAR _prev =
+			    CALCULATE (
+			        [Revenue at Risk],
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1,
+			        FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _yr ) && NOT ISEMPTY ( _months ) && NOT ISBLANK ( _prev ), DIVIDE ( _cur - _prev, _prev ) )
+		formatString: 0.0%
+		displayFolder: Page 1 redesign
+		lineageTag: c4db1020-fa93-4aa7-8ef0-c0b59c88b4ad
+
+	measure 'Revenue at Risk YoY Label' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _d = [Revenue at Risk YoY Change]
+			VAR _first = MINX ( _months, [m] )
+			VAR _last = MAXX ( _months, [m] )
+			VAR _period =
+			    IF (
+			        COUNTROWS ( _months ) = 12,
+			        "",
+			        FORMAT ( DATE ( 2000, _first, 1 ), "mmm" )
+			            & IF ( _last <> _first, "-" & FORMAT ( DATE ( 2000, _last, 1 ), "mmm" ) ) & " "
+			    ) & FORMAT ( _yr, "0" ) & " vs " & FORMAT ( _yr - 1, "0" )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _yr ), BLANK (),
+			        ISBLANK ( _d ), "No " & FORMAT ( _yr - 1, "0" ) & " data to compare",
+			        IF ( _d > 0, UNICHAR ( 9650 ), IF ( _d < 0, UNICHAR ( 9660 ), UNICHAR ( 9644 ) ) )
+			            & " " & FORMAT ( ABS ( _d ), "0.0%", "de-DE" ) & "  " & _period
+			    )
+		displayFolder: Page 1 redesign
+		lineageTag: 2a007eb5-22c4-4060-a6d0-515ff40e7e89
+
+	measure 'Revenue at Risk YoY Color' =
+			VAR _d = [Revenue at Risk YoY Change]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _d ), "#59625F", _d = 0, "#59625F", _d < 0, "#0B6E69", "#B3261E" )
+		displayFolder: Page 1 redesign
+		lineageTag: fc93d022-5939-4691-b713-2b3ed6946efd
+
+	measure 'Collection Efficiency % YoY Change' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _cur =
+			    CALCULATE (
+			        [Collection Efficiency %],
+			        KEEPFILTERS ( 'Date'[Year] = _yr ),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months ) )
+			    )
+			VAR _prev =
+			    CALCULATE (
+			        [Collection Efficiency %],
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1,
+			        FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _yr ) && NOT ISEMPTY ( _months ) && NOT ISBLANK ( _prev ), _cur - _prev )
+		formatString: 0.0" pp"
+		displayFolder: Page 1 redesign
+		lineageTag: 2f8930ab-a784-4164-b11e-7ef672c51791
+
+	measure 'Collection Efficiency % YoY Label' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _d = [Collection Efficiency % YoY Change]
+			VAR _first = MINX ( _months, [m] )
+			VAR _last = MAXX ( _months, [m] )
+			VAR _period =
+			    IF (
+			        COUNTROWS ( _months ) = 12,
+			        "",
+			        FORMAT ( DATE ( 2000, _first, 1 ), "mmm" )
+			            & IF ( _last <> _first, "-" & FORMAT ( DATE ( 2000, _last, 1 ), "mmm" ) ) & " "
+			    ) & FORMAT ( _yr, "0" ) & " vs " & FORMAT ( _yr - 1, "0" )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _yr ), BLANK (),
+			        ISBLANK ( _d ), "No " & FORMAT ( _yr - 1, "0" ) & " data to compare",
+			        IF ( _d > 0, UNICHAR ( 9650 ), IF ( _d < 0, UNICHAR ( 9660 ), UNICHAR ( 9644 ) ) )
+			            & " " & FORMAT ( ABS ( _d ), "0.0", "de-DE" ) & " pp" & "  " & _period
+			    )
+		displayFolder: Page 1 redesign
+		lineageTag: f5496171-ce98-4d27-b8c6-def9d7425b47
+
+	measure 'Collection Efficiency % YoY Color' =
+			VAR _d = [Collection Efficiency % YoY Change]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _d ), "#59625F", _d = 0, "#59625F", _d > 0, "#0B6E69", "#B3261E" )
+		displayFolder: Page 1 redesign
+		lineageTag: d02030e0-889b-40a8-8dc9-ba4bb8e52187
+
+	measure 'Category Bar Color' =
+			VAR _max = MAXX ( ALLSELECTED ( Transactions[product_category] ), [Default Rate %] )
+			RETURN
+			    IF ( NOT ISBLANK ( [Default Rate %] ), IF ( [Default Rate %] = _max, "#F47230", "#0B6E69" ) )
+		displayFolder: Page 1 redesign
+		lineageTag: b02b8320-08e2-41a2-a382-cee96e493f45
+
+	measure 'City Bar Color' =
+			VAR _max = MAXX ( ALLSELECTED ( Customers[city] ), [Default Rate %] )
+			RETURN
+			    IF ( NOT ISBLANK ( [Default Rate %] ), IF ( [Default Rate %] = _max, "#F47230", "#0B6E69" ) )
+		displayFolder: Page 1 redesign
+		lineageTag: 55b94383-5724-4063-b2fa-a9bf789fe006
+
+	measure 'Avg Risk Score YoY Change' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _cur =
+			    CALCULATE (
+			        [Avg Risk Score],
+			        KEEPFILTERS ( 'Date'[Year] = _yr ),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months ) )
+			    )
+			VAR _prev =
+			    CALCULATE (
+			        [Avg Risk Score],
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1,
+			        FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _yr ) && NOT ISEMPTY ( _months ) && NOT ISBLANK ( _prev ), DIVIDE ( _cur - _prev, _prev ) )
+		formatString: 0.0%
+		displayFolder: Report enhancements
+		lineageTag: 60708833-c5e8-474e-8351-9fd29d37826d
+
+	measure 'Avg Risk Score YoY Label' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _d = [Avg Risk Score YoY Change]
+			VAR _first = MINX ( _months, [m] )
+			VAR _last = MAXX ( _months, [m] )
+			VAR _period =
+			    IF (
+			        COUNTROWS ( _months ) = 12,
+			        "",
+			        FORMAT ( DATE ( 2000, _first, 1 ), "mmm" )
+			            & IF ( _last <> _first, "-" & FORMAT ( DATE ( 2000, _last, 1 ), "mmm" ) ) & " "
+			    ) & FORMAT ( _yr, "0" ) & " vs " & FORMAT ( _yr - 1, "0" )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _yr ), BLANK (),
+			        ISBLANK ( _d ), "No " & FORMAT ( _yr - 1, "0" ) & " data to compare",
+			        IF ( _d > 0, UNICHAR ( 9650 ), IF ( _d < 0, UNICHAR ( 9660 ), UNICHAR ( 9644 ) ) )
+			            & " " & FORMAT ( ABS ( _d ), "0.0%", "de-DE" ) & "  " & _period
+			    )
+		displayFolder: Report enhancements
+		lineageTag: d43a8cdd-3ca1-4207-a666-966d1700ee8a
+
+	measure 'Avg Risk Score YoY Color' =
+			VAR _d = [Avg Risk Score YoY Change]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _d ), "#59625F", _d = 0, "#59625F", _d < 0, "#0B6E69", "#B3261E" )
+		displayFolder: Report enhancements
+		lineageTag: bf5551c4-ff77-43cc-b209-fc7cc9618142
+
+	measure 'Total Cases YoY Change' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _cur =
+			    CALCULATE (
+			        [Total Cases],
+			        KEEPFILTERS ( 'Date'[Year] = _yr ),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months ) )
+			    )
+			VAR _prev =
+			    CALCULATE (
+			        [Total Cases],
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1,
+			        FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _yr ) && NOT ISEMPTY ( _months ) && NOT ISBLANK ( _prev ), DIVIDE ( _cur - _prev, _prev ) )
+		formatString: 0.0%
+		displayFolder: Report enhancements
+		lineageTag: b0536613-8b40-4ffc-bea7-667ff53138aa
+
+	measure 'Total Cases YoY Label' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _d = [Total Cases YoY Change]
+			VAR _first = MINX ( _months, [m] )
+			VAR _last = MAXX ( _months, [m] )
+			VAR _period =
+			    IF (
+			        COUNTROWS ( _months ) = 12,
+			        "",
+			        FORMAT ( DATE ( 2000, _first, 1 ), "mmm" )
+			            & IF ( _last <> _first, "-" & FORMAT ( DATE ( 2000, _last, 1 ), "mmm" ) ) & " "
+			    ) & FORMAT ( _yr, "0" ) & " vs " & FORMAT ( _yr - 1, "0" )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _yr ), BLANK (),
+			        ISBLANK ( _d ), "No " & FORMAT ( _yr - 1, "0" ) & " data to compare",
+			        IF ( _d > 0, UNICHAR ( 9650 ), IF ( _d < 0, UNICHAR ( 9660 ), UNICHAR ( 9644 ) ) )
+			            & " " & FORMAT ( ABS ( _d ), "0.0%", "de-DE" ) & "  " & _period
+			    )
+		displayFolder: Report enhancements
+		lineageTag: 6316149d-1ea8-4af2-ba6e-0b3348cec84a
+
+	measure 'Total Cases YoY Color' =
+			VAR _d = [Total Cases YoY Change]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _d ), "#59625F", _d = 0, "#59625F", _d < 0, "#0B6E69", "#B3261E" )
+		displayFolder: Report enhancements
+		lineageTag: ae983ea1-dd75-49a8-80ab-4e1aaa1bb957
+
+	measure 'Unresolved Cases YoY Change' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _cur =
+			    CALCULATE (
+			        [Unresolved Cases],
+			        KEEPFILTERS ( 'Date'[Year] = _yr ),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months ) )
+			    )
+			VAR _prev =
+			    CALCULATE (
+			        [Unresolved Cases],
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1,
+			        FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _yr ) && NOT ISEMPTY ( _months ) && NOT ISBLANK ( _prev ), DIVIDE ( _cur - _prev, _prev ) )
+		formatString: 0.0%
+		displayFolder: Report enhancements
+		lineageTag: dc84ac83-5d76-4e89-b478-6ed0797e74f3
+
+	measure 'Unresolved Cases YoY Label' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _d = [Unresolved Cases YoY Change]
+			VAR _first = MINX ( _months, [m] )
+			VAR _last = MAXX ( _months, [m] )
+			VAR _period =
+			    IF (
+			        COUNTROWS ( _months ) = 12,
+			        "",
+			        FORMAT ( DATE ( 2000, _first, 1 ), "mmm" )
+			            & IF ( _last <> _first, "-" & FORMAT ( DATE ( 2000, _last, 1 ), "mmm" ) ) & " "
+			    ) & FORMAT ( _yr, "0" ) & " vs " & FORMAT ( _yr - 1, "0" )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _yr ), BLANK (),
+			        ISBLANK ( _d ), "No " & FORMAT ( _yr - 1, "0" ) & " data to compare",
+			        IF ( _d > 0, UNICHAR ( 9650 ), IF ( _d < 0, UNICHAR ( 9660 ), UNICHAR ( 9644 ) ) )
+			            & " " & FORMAT ( ABS ( _d ), "0.0%", "de-DE" ) & "  " & _period
+			    )
+		displayFolder: Report enhancements
+		lineageTag: 9152f78e-7eb7-4816-aec8-3ae249cafc61
+
+	measure 'Unresolved Cases YoY Color' =
+			VAR _d = [Unresolved Cases YoY Change]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _d ), "#59625F", _d = 0, "#59625F", _d < 0, "#0B6E69", "#B3261E" )
+		displayFolder: Report enhancements
+		lineageTag: c192920d-07a3-45e5-bb5c-ccf2057e0294
+
+	measure 'Avg Contact Attempts YoY Change' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _cur =
+			    CALCULATE (
+			        [Avg Contact Attempts],
+			        KEEPFILTERS ( 'Date'[Year] = _yr ),
+			        KEEPFILTERS ( FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months ) )
+			    )
+			VAR _prev =
+			    CALCULATE (
+			        [Avg Contact Attempts],
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1,
+			        FILTER ( ALL ( 'Date'[Date] ), MONTH ( 'Date'[Date] ) IN _months )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _yr ) && NOT ISEMPTY ( _months ) && NOT ISBLANK ( _prev ), DIVIDE ( _cur - _prev, _prev ) )
+		formatString: 0.0%
+		displayFolder: Report enhancements
+		lineageTag: 61d3d162-704b-4418-ad82-49b90b18b8f7
+
+	measure 'Avg Contact Attempts YoY Label' =
+			VAR _yr = YEAR ( MAX ( Payments[due_date] ) )
+			VAR _curMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        KEEPFILTERS ( 'Date'[Year] = _yr )
+			    )
+			VAR _prevMonths =
+			    CALCULATETABLE (
+			        DISTINCT ( SELECTCOLUMNS ( Payments, "m", MONTH ( Payments[due_date] ) ) ),
+			        REMOVEFILTERS ( 'Date' ),
+			        'Date'[Year] = _yr - 1
+			    )
+			VAR _months = INTERSECT ( _curMonths, _prevMonths )
+			VAR _d = [Avg Contact Attempts YoY Change]
+			VAR _first = MINX ( _months, [m] )
+			VAR _last = MAXX ( _months, [m] )
+			VAR _period =
+			    IF (
+			        COUNTROWS ( _months ) = 12,
+			        "",
+			        FORMAT ( DATE ( 2000, _first, 1 ), "mmm" )
+			            & IF ( _last <> _first, "-" & FORMAT ( DATE ( 2000, _last, 1 ), "mmm" ) ) & " "
+			    ) & FORMAT ( _yr, "0" ) & " vs " & FORMAT ( _yr - 1, "0" )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _yr ), BLANK (),
+			        ISBLANK ( _d ), "No " & FORMAT ( _yr - 1, "0" ) & " data to compare",
+			        IF ( _d > 0, UNICHAR ( 9650 ), IF ( _d < 0, UNICHAR ( 9660 ), UNICHAR ( 9644 ) ) )
+			            & " " & FORMAT ( ABS ( _d ), "0.0%", "de-DE" ) & "  " & _period
+			    )
+		displayFolder: Report enhancements
+		lineageTag: 1bd6be95-568a-44a5-87d5-d976e509ad4c
+
+	measure 'Avg Contact Attempts YoY Color' =
+			VAR _d = [Avg Contact Attempts YoY Change]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _d ), "#59625F", _d = 0, "#59625F", _d < 0, "#0B6E69", "#B3261E" )
+		displayFolder: Report enhancements
+		lineageTag: 6da2eb89-087a-4297-9465-fb139d64b2e3
+
+	measure 'Scatter Point Color' =
+			VAR _max = MAXX ( ALLSELECTED ( Customers[city] ), [Avg Risk Score] )
+			RETURN
+			    IF ( NOT ISBLANK ( [Avg Risk Score] ), IF ( [Avg Risk Score] = _max, "#F47230", "#0B6E69" ) )
+		displayFolder: Report enhancements
+		lineageTag: c7d6dd51-6620-434e-b173-5774f64b8e72
+
+	measure 'Avg Credit Score (all cities)' =
+			CALCULATE ( [Avg Credit Score], ALLSELECTED ( Customers[city] ) )
+		formatString: 0
+		displayFolder: Report enhancements
+		lineageTag: 1fed61c6-7e6a-4966-b08d-8c6ba0b9024e
+
+	measure 'Avg Risk Score (all cities)' =
+			CALCULATE ( [Avg Risk Score], ALLSELECTED ( Customers[city] ) )
+		formatString: 0.0000
+		displayFolder: Report enhancements
+		lineageTag: ea340b90-23ae-4ddc-807d-624018001efa
+
+	measure 'Customer Label' =
+			IF (
+			    HASONEVALUE ( Customers[customer_id] ),
+			    "Customer " & SELECTEDVALUE ( Customers[customer_id] ) & "  ·  " & SELECTEDVALUE ( Customers[city] )
+			        & "  ·  age " & SELECTEDVALUE ( Customers[age] ) & " (" & SELECTEDVALUE ( Customers[age_group] ) & ")"
+			        & IF ( SELECTEDVALUE ( Customers[high_risk] ) = TRUE (), "  ·  high risk", "" ),
+			    "Right-click a customer and choose Drill through > Customer Detail"
+			)
+		displayFolder: Report enhancements
+		lineageTag: 45847297-7091-451a-95e9-6a9c32417dc6
+
+	column Column1
+		isHidden
+		lineageTag: 96a3f2b4-67c8-4a38-bd3c-90861fd41a78
+		isNameInferred
+		sourceColumn: [Column1]
+
+	partition Measures = calculated
+		mode: import
+		source = ROW("Column1", 0)
+

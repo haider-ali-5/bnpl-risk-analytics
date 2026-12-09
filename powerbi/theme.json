@@ -1,0 +1,198 @@
+{
+  "name": "BNPL Risk Pulse",
+  "dataColors": [
+    "#0B6E69",
+    "#F47230",
+    "#F2A600",
+    "#B3261E",
+    "#59625F",
+    "#5E9F9A",
+    "#0B3B3A",
+    "#A9CFCB",
+    "#8C6D1F",
+    "#7A8580",
+    "#F7B48F",
+    "#3F7F7A"
+  ],
+  "good": "#0B6E69",
+  "neutral": "#F2A600",
+  "bad": "#B3261E",
+  "maximum": "#5E9F9A",
+  "center": "#A9CFCB",
+  "minimum": "#F3F7F6",
+  "null": "#EEF1EF",
+  "background": "#FFFFFF",
+  "foreground": "#17201E",
+  "tableAccent": "#0B6E69",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#DFE3E1"
+              }
+            },
+            "radius": 8
+          }
+        ],
+        "outspacePane": [
+          {
+            "backgroundColor": {
+              "solid": {
+                "color": "#EEF1EF"
+              }
+            }
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "slicer": {
+      "*": {
+        "background": [
+          {
+            "show": false
+          }
+        ],
+        "header": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#CFE3DF"
+              }
+            },
+            "bold": false
+          }
+        ],
+        "items": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            }
+          }
+        ],
+        "border": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "card": {
+      "*": {
+        "labels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#17201E"
+              }
+            },
+            "fontSize": 19
+          }
+        ],
+        "categoryLabels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#59625F"
+              }
+            },
+            "fontSize": 9
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#EEF1EF"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#EEF1EF"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    },
+    "shape": {
+      "*": {
+        "fill": [
+          {
+            "fillColor": {
+              "solid": {
+                "color": "#0B3B3A"
+              }
+            }
+          }
+        ],
+        "border": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "textbox": {
+      "*": {
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "background": [
+          {
+            "show": false
+          }
+        ]
+      }
+    }
+  },
+  "textClasses": {
+    "title": {
+      "fontSize": 10.5,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#17201E"
+    },
+    "label": {
+      "fontSize": 9,
+      "fontFace": "Segoe UI",
+      "color": "#59625F"
+    },
+    "callout": {
+      "fontSize": 19,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#17201E"
+    }
+  }
+}

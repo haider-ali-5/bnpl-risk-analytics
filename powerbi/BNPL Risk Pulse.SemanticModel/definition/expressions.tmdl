@@ -1,0 +1,6 @@
+expression DataFolder = "D:\BNPL_analytics\BNPL_analytics\data\processed\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 17e04eb2-dc12-4f71-8bcb-7f80488ef8ab
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text

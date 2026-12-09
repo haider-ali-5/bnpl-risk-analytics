@@ -1,0 +1,65 @@
+table Customers
+	lineageTag: d44023ca-b1af-404f-8d66-ad9e9de95359
+
+	column customer_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 75bbd3cc-7667-4b94-ab58-7adf9a2e9f52
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column age
+		dataType: int64
+		formatString: 0
+		lineageTag: 32bb4699-beb9-400d-a73f-f0d25674cbbd
+		summarizeBy: sum
+		sourceColumn: age
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: ddd6093c-c416-470a-87b1-07f3dd450777
+		summarizeBy: none
+		sourceColumn: city
+
+	column credit_score
+		dataType: int64
+		formatString: 0
+		lineageTag: dba1869a-d24a-4bdb-b03b-bdf68a228eb0
+		summarizeBy: sum
+		sourceColumn: credit_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column registration_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: b4698674-7ef5-44ad-a76a-c7bf21fa8fb9
+		summarizeBy: none
+		sourceColumn: registration_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column age_group
+		dataType: string
+		lineageTag: f1705eac-b141-459f-9e6c-e8a8bd74c551
+		summarizeBy: none
+		sourceColumn: age_group
+
+	column high_risk
+		dataType: boolean
+		lineageTag: d2c67cbc-f8b3-477c-95e9-31457c5fdec8
+		summarizeBy: none
+		sourceColumn: high_risk
+
+	partition Customers = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "customers.csv"),[Delimiter=",", Columns=7, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"customer_id", Int64.Type}, {"age", Int64.Type}, {"city", type text}, {"credit_score", Int64.Type}, {"registration_date", type date}, {"age_group", type text}, {"high_risk", type logical}})
+				in
+				    #"Changed Type"
+

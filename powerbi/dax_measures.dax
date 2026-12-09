@@ -1,0 +1,81 @@
+// BNPL Risk & Collection Analytics — DAX Measures
+// Create a dedicated "Measures" table (Home > Enter Data > empty table) and
+// add these there, or attach them to the payments/transactions/collections
+// tables once imported. A Date table (Home > New Table > CALENDAR) is
+// required for the time-intelligence measures (Default Rate MoM Change).
+
+// ---------- Core KPIs (Page 1) ----------
+
+Total Transactions =
+COUNTROWS ( transactions )
+
+Default Rate % =
+DIVIDE (
+    CALCULATE ( COUNTROWS ( payments ), payments[payment_status] = "Defaulted" ),
+    COUNTROWS ( payments )
+) * 100
+
+Revenue at Risk =
+CALCULATE (
+    SUM ( transactions[amount] ),
+    payments[payment_status] = "Defaulted"
+)
+
+Collection Efficiency % =
+DIVIDE (
+    CALCULATE ( COUNTROWS ( collections ), collections[resolved] = "Y" ),
+    COUNTROWS ( collections )
+) * 100
+
+// ---------- Trend / time intelligence ----------
+
+Default Rate MoM Change =
+VAR cur = [Default Rate %]
+VAR prev =
+    CALCULATE ( [Default Rate %], DATEADD ( 'Date'[Date], -1, MONTH ) )
+RETURN
+    DIVIDE ( cur - prev, prev ) * 100
+
+// ---------- Payment behaviour (Page 4) ----------
+
+Avg Days Late =
+AVERAGEX (
+    FILTER ( payments, payments[days_late] > 0 ),
+    payments[days_late]
+)
+
+On-Time Count =
+CALCULATE ( COUNTROWS ( payments ), payments[payment_status] = "On-Time" )
+
+Late Count =
+CALCULATE ( COUNTROWS ( payments ), payments[payment_status] = "Late" )
+
+Default Count =
+CALCULATE ( COUNTROWS ( payments ), payments[payment_status] = "Defaulted" )
+
+// ---------- Collections (Page 3) ----------
+
+Avg Contact Attempts =
+AVERAGE ( collections[contact_attempts] )
+
+Unresolved Cases =
+CALCULATE ( COUNTROWS ( collections ), collections[resolved] = "N" )
+
+Collection Efficiency vs Target =
+[Collection Efficiency %] - 80
+
+// ---------- Risk profile (Page 2) ----------
+
+Avg Risk Score =
+AVERAGE ( risk_scores[risk_score] )
+
+High Risk Customers =
+CALCULATE (
+    DISTINCTCOUNT ( customers[customer_id] ),
+    customers[high_risk] = TRUE
+)
+
+// ---------- Formatting helper (used on KPI cards) ----------
+
+Revenue at Risk (K) =
+DIVIDE ( [Revenue at Risk], 1000 )

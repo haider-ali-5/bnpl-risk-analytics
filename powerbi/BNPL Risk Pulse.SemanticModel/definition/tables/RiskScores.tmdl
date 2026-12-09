@@ -1,0 +1,34 @@
+table RiskScores
+	lineageTag: 7756ec06-afbd-4823-8aa7-35f883b95064
+
+	column customer_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 2cdc92dc-f416-443f-9310-79bf78f1860d
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column transaction_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 2b4ebe45-c855-4339-bcfb-1e5c211fbc0a
+		summarizeBy: none
+		sourceColumn: transaction_id
+
+	column risk_score
+		dataType: double
+		formatString: 0.00
+		lineageTag: 83116e5d-bd22-4431-ad76-b80ed3571c72
+		summarizeBy: none
+		sourceColumn: risk_score
+
+	partition RiskScores = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "risk_scores.csv"),[Delimiter=",", Columns=3, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"customer_id", Int64.Type}, {"transaction_id", Int64.Type}, {"risk_score", type number}})
+				in
+				    #"Changed Type"
+

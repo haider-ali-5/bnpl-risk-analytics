@@ -1,0 +1,63 @@
+table Collections
+	lineageTag: f74d2512-6946-40a9-9ceb-55a7d1d23b13
+
+	column case_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 94972dc2-4bee-4ec7-99df-d246d9804479
+		summarizeBy: sum
+		sourceColumn: case_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column transaction_id
+		dataType: int64
+		formatString: 0
+		lineageTag: d8b037a1-a3f8-44ee-b967-59a060dc59c0
+		summarizeBy: none
+		sourceColumn: transaction_id
+
+	column assigned_agent
+		dataType: string
+		lineageTag: a4b81448-9461-40e5-9d68-c745b6d2690f
+		summarizeBy: none
+		sourceColumn: assigned_agent
+
+	column contact_attempts
+		dataType: int64
+		formatString: 0
+		lineageTag: 57acbeb1-7bab-4319-959e-99586af3a869
+		summarizeBy: sum
+		sourceColumn: contact_attempts
+
+		annotation SummarizationSetBy = Automatic
+
+	column resolved
+		dataType: string
+		lineageTag: 0ec84af8-89c0-4cb2-97ad-8b0ae7f260e0
+		summarizeBy: none
+		sourceColumn: resolved
+
+	column resolution_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: f1fbcd8f-e64d-4d06-8edb-e81e92969f12
+		summarizeBy: none
+		sourceColumn: resolution_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Resolution = IF ( Collections[resolved] = "Y", "Resolved", "Unresolved" )
+		lineageTag: 0f986bdc-d6ea-4d68-94a6-f82bd7d6010e
+		summarizeBy: none
+
+	partition Collections = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "collections.csv"),[Delimiter=",", Columns=6, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"case_id", Int64.Type}, {"transaction_id", Int64.Type}, {"assigned_agent", type text}, {"contact_attempts", Int64.Type}, {"resolved", type text}, {"resolution_date", type date}})
+				in
+				    #"Changed Type"
+
